@@ -19,6 +19,8 @@ Their tooltips no longer list spaceships among the places they cannot be built.
 
 **Space buildings work on landed ships.** When a ship lands on a planet, Space Exploration normally stops its space buildings, such as space assembling machines and manufactories, from running space recipes until the ship returns to space. With this mod they keep working. The buildings listed above keep working on landed ships too.
 
+This applies to any spaceship floor on a planet, not only to ships that have launched. Space buildings on floor that was never part of a ship, such as a ship still being built, work as they would in space, and the space science lab there takes every science pack.
+
 ## Settings
 
 Everything is on by default. Each building, or all the telescopes together, can be turned off in the startup settings, and so can the change for landed ships.
