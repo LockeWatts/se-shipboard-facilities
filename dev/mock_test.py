@@ -1,9 +1,10 @@
 """Runs the mod's settings and data-final-fixes stages against mock prototypes.
 
-Space Exploration's own data_util is loaded from an unpacked copy of the mod, so the
-tooltip code under test is the real one.
+The mod calls Space Exploration's data_util to rebuild tooltips. Given an unpacked
+copy of Space Exploration, the test loads the real one from it. Without one, as in
+CI, it uses a stand-in below that follows the same rules.
 
-Usage: python3 dev/mock_test.py <unpacked space-exploration directory> [mod directory]
+Usage: python3 dev/mock_test.py [unpacked space-exploration directory]
 Needs the lupa package (pip install lupa).
 """
 import os
@@ -11,23 +12,56 @@ import sys
 
 import lupa
 
-SE = os.path.abspath(sys.argv[1])
-MOD = os.path.abspath(sys.argv[2] if len(sys.argv) > 2 else os.path.join(os.path.dirname(__file__), ".."))
+SE = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else None
+MOD = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+print("tooltip code: " + ("Space Exploration's own, from " + SE if SE else "built-in stand-in"))
 
 L = lupa.LuaRuntime(unpack_returned_tuples=True)
 L.globals().SE_DIR = SE
 L.globals().MOD_DIR = MOD
 L.execute(r'''
 package.path = MOD_DIR .. "/?.lua;" .. package.path
--- Factorio resolves "__mod-name__.path" to that mod's files.
-table.insert(package.searchers or package.loaders, 2, function(name)
-  local rest = name:match("^__space%-exploration__[./](.+)$")
-  if not rest then return nil end
-  local path = SE_DIR .. "/" .. rest:gsub("%.lua$", ""):gsub("%.", "/") .. ".lua"
-  local chunk, err = loadfile(path)
-  if not chunk then return "\n\t" .. tostring(err) end
-  return chunk
-end)
+if SE_DIR then
+  -- Factorio resolves "__mod-name__.path" to that mod's files.
+  table.insert(package.searchers or package.loaders, 2, function(name)
+    local rest = name:match("^__space%-exploration__[./](.+)$")
+    if not rest then return nil end
+    local path = SE_DIR .. "/" .. rest:gsub("%.lua$", ""):gsub("%.", "/") .. ".lua"
+    local chunk, err = loadfile(path)
+    if not chunk then return "\n\t" .. tostring(err) end
+    return chunk
+  end)
+else
+  -- Stand-in for the two data_util functions the mod uses. Like Space Exploration's,
+  -- it lists land for the ground layer, space platform for the space layer and
+  -- spaceship for either the space or the spaceship layer, and replaces the
+  -- tooltip line that has the same key.
+  package.preload["__space-exploration__.data_util"] = function()
+    local data_util = {}
+    function data_util.collision_description_sub(prototype, collision_mask)
+      if not collision_mask then return end
+      local places = {}
+      if collision_mask.layers["ground_tile"] then table.insert(places, "space-exploration.collision_mask_land") end
+      if collision_mask.layers["space_tile"] then table.insert(places, "space-exploration.collision_mask_space_platform") end
+      if collision_mask.layers["moving_tile"] or collision_mask.layers["space_tile"] then
+        table.insert(places, "space-exploration.collision_mask_spaceship")
+      end
+      if #places == 0 then return end
+      local field = { key = "cannot-be-placed-on", name = "", order = 0,
+        value = { "space-exploration.cannot_be_placed_on_line", places } }
+      prototype.custom_tooltip_fields = prototype.custom_tooltip_fields or {}
+      for i, existing in ipairs(prototype.custom_tooltip_fields) do
+        if existing.key == field.key then prototype.custom_tooltip_fields[i] = field return end
+      end
+      table.insert(prototype.custom_tooltip_fields, field)
+    end
+    function data_util.collision_description(prototype)
+      if not prototype.collision_mask then return end
+      data_util.collision_description_sub(prototype, prototype.collision_mask)
+    end
+    return data_util
+  end
+end
 
 function table.deepcopy(o)
   if type(o) ~= "table" then return o end

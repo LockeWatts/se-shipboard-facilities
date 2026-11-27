@@ -54,3 +54,5 @@ Everything except the meteor defence is on by default. Each building, or all the
 ## Credits
 
 Space Exploration is by Earendel. This mod depends on it and contains none of its code or artwork.
+
+Released under the MIT licence; see `LICENSE`.
