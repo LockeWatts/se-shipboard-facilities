@@ -94,19 +94,24 @@ data.raw.lab["lab"] = { type = "lab", name = "lab", inputs = { "automation-scien
 data.raw.lab["se-space-science-lab"] = { type = "lab", name = "se-space-science-lab",
   inputs = { "automation-science-pack", "logistic-science-pack", "se-rocket-science-pack", "se-astronomic-science-pack-1" },
   collision_mask = mask(banned), custom_tooltip_fields = { { key = "cannot-be-placed-on", value = "stale" } } }
+data.raw["ammo-turret"]["se-meteor-defence-container"] = { type = "ammo-turret", name = "se-meteor-defence-container",
+  collision_mask = mask(banned) }
+data.raw.item["se-meteor-defence"] = { type = "item", name = "se-meteor-defence", place_result = "se-meteor-defence-container" }
 data.raw.item["se-space-science-lab"] = { type = "item", name = "se-space-science-lab", place_result = "se-space-science-lab" }
 ''')
 
 L.execute('dofile(MOD_DIR .. "/settings.lua")')
 
 
-def run(disabled=()):
-    """Runs data-final-fixes on a fresh copy of the prototypes, with some settings off."""
-    L.globals().DISABLED = L.table_from({name: True for name in disabled})
+def run(overrides=None):
+    """Runs data-final-fixes on a fresh copy of the prototypes, with some settings changed from their defaults."""
+    L.globals().OVERRIDES = L.table_from(overrides or {})
     L.execute(r'''
       settings = { startup = {} }
       for name, setting in pairs(data.raw["bool-setting"]) do
-        settings.startup[name] = { value = not DISABLED[name] and setting.default_value }
+        local value = OVERRIDES[name]
+        if value == nil then value = setting.default_value end
+        settings.startup[name] = { value = value }
       end
       original_raw = original_raw or table.deepcopy(data.raw)
       for k in pairs(data.raw) do data.raw[k] = nil end
@@ -147,8 +152,10 @@ unbanned = ["se-space-material-fabricator", "se-space-particle-collider", "se-sp
             "se-space-telescope-radio"]
 
 settings = raw["bool-setting"]
-check("eleven startup settings, all on by default",
-      len(list(settings.keys())) == 11 and all(x.default_value for x in settings.values()))
+check("twelve startup settings", len(list(settings.keys())) == 12)
+check("meteor defence setting off by default", settings["sesf-allow-meteor-defence"].default_value is False)
+check("every other setting on by default",
+      all(x.default_value for n, x in settings.items() if n != "sesf-allow-meteor-defence"))
 
 run()
 am = raw["assembling-machine"]
@@ -158,6 +165,8 @@ for name in unbanned:
 lab = raw.lab["se-space-science-lab"]
 check("space science lab allowed on ships", not lab.collision_mask.layers["moving_tile"])
 check("space science lab gets no grounded copy", raw.lab["se-space-science-lab-grounded"] is None)
+check("meteor defence banned by default",
+      bool(raw["ammo-turret"]["se-meteor-defence-container"].collision_mask.layers["moving_tile"]))
 check("dimensional anchor still banned", bool(am["se-dimensional-anchor"].collision_mask.layers["moving_tile"]))
 
 tip = ser(am["se-space-material-fabricator"].custom_tooltip_fields)
@@ -177,13 +186,19 @@ check("grounded space assembler keeps its name, hidden and placed by the same it
       ser(g.localised_name))
 check("original space assembler unchanged", ser(am["se-space-assembling-machine"].crafting_categories) == "{crafting, space-crafting}")
 
-run(disabled=["sesf-allow-material-fabricator", "sesf-allow-telescopes", "sesf-work-on-landed-ships"])
+run({"sesf-allow-material-fabricator": False, "sesf-allow-telescopes": False, "sesf-work-on-landed-ships": False,
+     "sesf-allow-meteor-defence": True})
 am = raw["assembling-machine"]
 check("fabricator stays banned when its setting is off",
       bool(am["se-space-material-fabricator"].collision_mask.layers["moving_tile"]))
 check("telescopes stay banned when their setting is off",
       bool(am["se-space-telescope-radio"].collision_mask.layers["moving_tile"]))
 check("particle collider still allowed", not am["se-space-particle-collider"].collision_mask.layers["moving_tile"])
+check("meteor defence allowed when its setting is on",
+      not raw["ammo-turret"]["se-meteor-defence-container"].collision_mask.layers["moving_tile"])
+check("meteor defence gets no tooltip line it never had",
+      raw["ammo-turret"]["se-meteor-defence-container"].custom_tooltip_fields is None
+      and raw.item["se-meteor-defence"].custom_tooltip_fields is None)
 check("grounded copies left as they are when landed-ship setting is off",
       ser(am["se-space-assembling-machine-grounded"].crafting_categories) == "{crafting}")
 

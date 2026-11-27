@@ -1,4 +1,9 @@
 ---------------------------------------------------------------------------------------------------
+Version: 0.2.0
+Date: 27. 11. 2026
+  Features:
+    - Added a startup setting, off by default, that lets the meteor defence installation be built on spaceships.
+---------------------------------------------------------------------------------------------------
 Version: 0.1.0
 Date: 27. 11. 2026
   Features:

@@ -24,17 +24,22 @@ end
 -- them keep working when a ship lands.
 
 -- Space Exploration lists where a building cannot be placed in its tooltip, and
--- copies that line to the item. Both are rebuilt from the new collision mask.
+-- copies that line to the item. Where the line exists it is rebuilt from the new
+-- collision mask. Some buildings, such as the meteor defence, never had one.
+local function has_placement_line(prototype)
+  for _, field in pairs(prototype.custom_tooltip_fields or {}) do
+    if field.key == "cannot-be-placed-on" then return true end
+  end
+  return false
+end
+
 local function refresh_tooltips(prototype)
-  data_util.collision_description(prototype)
+  if has_placement_line(prototype) then
+    data_util.collision_description(prototype)
+  end
   local item = item_placing(prototype.name)
-  if item and item.custom_tooltip_fields then
-    for _, field in pairs(item.custom_tooltip_fields) do
-      if field.key == "cannot-be-placed-on" then
-        data_util.collision_description_sub(item, prototype.collision_mask)
-        break
-      end
-    end
+  if item and has_placement_line(item) then
+    data_util.collision_description_sub(item, prototype.collision_mask)
   end
 end
 

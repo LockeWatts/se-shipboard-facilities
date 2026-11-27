@@ -14,7 +14,7 @@ for i, group in ipairs(shared.groups) do
     type = "bool-setting",
     name = shared.setting_name(group),
     setting_type = "startup",
-    default_value = true,
+    default_value = group.default ~= false,
     order = string.format("b-%02d", i),
   })
 end
