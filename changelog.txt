@@ -1,0 +1,7 @@
+---------------------------------------------------------------------------------------------------
+Version: 0.1.0
+Date: 27. 11. 2026
+  Features:
+    - The material fabricator, particle collider, plasma generator, growth facility, genetics laboratory, astrometrics, gravimetrics and electromagnetics laboratories, the five telescopes and the space science lab can be built on spaceships.
+    - Each can be turned off in the startup settings.
+    - Space buildings on a ship that lands on a planet keep running space recipes. This can be turned off in the startup settings.
