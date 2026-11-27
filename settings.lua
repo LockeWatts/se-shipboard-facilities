@@ -8,6 +8,13 @@ local settings = {
     default_value = true,
     order = "a",
   },
+  {
+    type = "bool-setting",
+    name = shared.prefix .. "productivity-in-space",
+    setting_type = "startup",
+    default_value = true,
+    order = "a-b",
+  },
 }
 for i, group in ipairs(shared.groups) do
   table.insert(settings, {

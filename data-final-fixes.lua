@@ -57,6 +57,61 @@ for _, group in ipairs(shared.groups) do
 end
 
 -------------------------------------------------------------------------------
+-- Productivity in space
+-------------------------------------------------------------------------------
+-- Space Exploration keeps productivity out of space in two ways. Its space
+-- buildings are defined without the productivity effect, and a ground building
+-- that may also be built in space is swapped there for a hidden "-spaced" copy
+-- without it.
+--
+-- With the setting on, productivity is allowed wherever the same work allows it
+-- on the ground: in the space buildings that do a ground building's job, and in
+-- every "-spaced" copy whose original allows it. Nothing is changed about which
+-- recipes accept productivity.
+--
+-- This runs before the landed-ships section so that grounded copies made there
+-- pick up the change.
+local SUFFIX_SPACED = "-spaced"
+
+local function allow_productivity(prototype)
+  local effects = prototype.allowed_effects
+  if type(effects) == "string" then effects = { effects } end
+  effects = effects or {}
+  for _, effect in pairs(effects) do
+    if effect == "productivity" then return end
+  end
+  table.insert(effects, "productivity")
+  prototype.allowed_effects = effects
+end
+
+local function allows_productivity(prototype)
+  local effects = prototype.allowed_effects
+  if type(effects) == "string" then return effects == "productivity" end
+  for _, effect in pairs(effects or {}) do
+    if effect == "productivity" then return true end
+  end
+  return false
+end
+
+if settings.startup[shared.prefix .. "productivity-in-space"].value then
+  local machines = data.raw["assembling-machine"]
+  for _, name in ipairs(shared.productivity_machines) do
+    for _, suffix in ipairs({ "", SUFFIX_GROUNDED, SUFFIX_SPACED }) do
+      if machines[name .. suffix] then allow_productivity(machines[name .. suffix]) end
+    end
+  end
+
+  for _, type in pairs({ "assembling-machine", "furnace", "lab", "beacon", "mining-drill", "rocket-silo" }) do
+    for name, spaced in pairs(data.raw[type] or {}) do
+      if string.sub(name, -#SUFFIX_SPACED) == SUFFIX_SPACED then
+        local original = data.raw[type][string.sub(name, 1, -#SUFFIX_SPACED - 1)]
+        if original and allows_productivity(original) then allow_productivity(spaced) end
+      end
+    end
+  end
+end
+
+-------------------------------------------------------------------------------
 -- Space buildings on landed ships
 -------------------------------------------------------------------------------
 -- When a ship lands on a planet, Space Exploration swaps each building that has a

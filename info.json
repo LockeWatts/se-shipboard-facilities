@@ -1,6 +1,6 @@
 {
   "name": "se-shipboard-facilities",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "title": "Space Exploration: Shipboard Facilities",
   "author": "LockeWatts",
   "homepage": "https://github.com/LockeWatts/se-shipboard-facilities",
@@ -9,5 +9,5 @@
     "base >= 2.1.23",
     "space-exploration >= 0.7.64"
   ],
-  "description": "Lets Space Exploration's material fabricator, particle collider, plasma generator, growth and genetics facilities, astrometrics, gravimetrics and electromagnetics laboratories, telescopes and space science lab be built on spaceships, and lets space buildings keep working when a ship lands on a planet. The meteor defence installation can be allowed on ships too. Each change has a startup setting; all but the meteor defence are on by default."
+  "description": "Lets Space Exploration's material fabricator, particle collider, plasma generator, growth and genetics facilities, astrometrics, gravimetrics and electromagnetics laboratories, telescopes and space science lab be built on spaceships, and lets space buildings keep working when a ship lands on a planet. Space buildings that do a ground building's job, such as the space assembling machine and manufactory, take productivity modules. The meteor defence installation can be allowed on ships too. Each change has a startup setting; all but the meteor defence are on by default."
 }

@@ -33,6 +33,20 @@ shared.groups = {
   { key = "meteor-defence", type = "ammo-turret", names = { "se-meteor-defence-container" }, default = false },
 }
 
+-- Space buildings that do a ground building's job, and so may take productivity
+-- modules when the productivity setting is on. Which recipes benefit is still up
+-- to each recipe: Space Exploration only allows productivity on recipes in
+-- ground crafting categories, so space science and data recipes gain nothing.
+shared.productivity_machines = {
+  "se-space-assembling-machine",         -- a copy of assembling machine 3
+  "se-space-manufactory",                -- the same recipes, plus its own
+  "se-space-biochemical-laboratory",     -- chemical plant and oil refinery
+  "se-space-thermodynamics-laboratory",  -- furnace
+  "se-space-radiation-laboratory",       -- centrifuge
+  "se-space-mechanical-laboratory",      -- pulveriser
+  "se-space-electromagnetics-laboratory", -- shares two holmium recipes with assembling machine 3
+}
+
 function shared.setting_name(group)
   return shared.prefix .. "allow-" .. group.key
 end

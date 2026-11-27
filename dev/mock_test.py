@@ -89,6 +89,30 @@ data.raw["assembling-machine"]["se-space-assembling-machine-grounded"] = { type 
   localised_name = { "space-exploration.structure_name_grounded", { "entity-name.se-space-assembling-machine" } },
   collision_mask = mask() }
 
+-- Effects as Space Exploration defines them: space buildings take everything but
+-- productivity, and the fuel refinery takes everything but loses productivity in
+-- its "-spaced" copy.
+local no_productivity = { "consumption", "speed", "pollution", "quality" }
+for _, name in ipairs({ "se-space-manufactory", "se-space-biochemical-laboratory", "se-space-thermodynamics-laboratory",
+    "se-space-radiation-laboratory", "se-space-mechanical-laboratory", "se-space-supercomputer-1" }) do
+  machine(name, { "crafting" })
+end
+for _, name in ipairs({ "se-space-assembling-machine", "se-space-assembling-machine-grounded", "se-space-manufactory",
+    "se-space-biochemical-laboratory", "se-space-thermodynamics-laboratory", "se-space-radiation-laboratory",
+    "se-space-mechanical-laboratory", "se-space-electromagnetics-laboratory", "se-space-supercomputer-1",
+    "se-space-material-fabricator", "se-space-telescope" }) do
+  data.raw["assembling-machine"][name].allowed_effects = table.deepcopy(no_productivity)
+end
+machine("se-fuel-refinery", { "fuel-refining" })
+data.raw["assembling-machine"]["se-fuel-refinery"].allowed_effects = { "consumption", "speed", "productivity", "pollution", "quality" }
+data.raw["assembling-machine"]["se-fuel-refinery-spaced"] = { type = "assembling-machine", name = "se-fuel-refinery-spaced",
+  crafting_categories = { "fuel-refining" }, allowed_effects = table.deepcopy(no_productivity), hidden = true, collision_mask = mask() }
+-- A "-spaced" copy whose original never allowed productivity stays as it is.
+machine("some-mod-machine", { "crafting" })
+data.raw["assembling-machine"]["some-mod-machine"].allowed_effects = { "speed" }
+data.raw["assembling-machine"]["some-mod-machine-spaced"] = { type = "assembling-machine", name = "some-mod-machine-spaced",
+  crafting_categories = { "crafting" }, allowed_effects = { "speed" }, hidden = true, collision_mask = mask() }
+
 data.raw.lab["lab"] = { type = "lab", name = "lab", inputs = { "automation-science-pack", "logistic-science-pack" },
   collision_mask = mask({ space_tile = true }) }
 data.raw.lab["se-space-science-lab"] = { type = "lab", name = "se-space-science-lab",
@@ -152,7 +176,7 @@ unbanned = ["se-space-material-fabricator", "se-space-particle-collider", "se-sp
             "se-space-telescope-radio"]
 
 settings = raw["bool-setting"]
-check("twelve startup settings", len(list(settings.keys())) == 12)
+check("thirteen startup settings", len(list(settings.keys())) == 13)
 check("meteor defence setting off by default", settings["sesf-allow-meteor-defence"].default_value is False)
 check("every other setting on by default",
       all(x.default_value for n, x in settings.items() if n != "sesf-allow-meteor-defence"))
@@ -185,6 +209,30 @@ check("grounded space assembler keeps its name, hidden and placed by the same it
       and g.placeable_by.item == "se-space-assembling-machine" and g.name == "se-space-assembling-machine-grounded",
       ser(g.localised_name))
 check("original space assembler unchanged", ser(am["se-space-assembling-machine"].crafting_categories) == "{crafting, space-crafting}")
+
+def prod(name):
+    effects = raw["assembling-machine"][name].allowed_effects
+    return effects is not None and "productivity" in list(effects.values())
+
+
+for name in ["se-space-assembling-machine", "se-space-manufactory", "se-space-biochemical-laboratory",
+             "se-space-thermodynamics-laboratory", "se-space-radiation-laboratory", "se-space-mechanical-laboratory",
+             "se-space-electromagnetics-laboratory"]:
+    check(f"{name} takes productivity", prod(name))
+check("grounded space assembler takes productivity too", prod("se-space-assembling-machine-grounded"))
+check("fuel refinery keeps productivity in space", prod("se-fuel-refinery-spaced"))
+check("fuel refinery itself unchanged", prod("se-fuel-refinery"))
+for name in ["se-space-supercomputer-1", "se-space-material-fabricator", "se-space-telescope"]:
+    check(f"{name} still takes no productivity", not prod(name))
+check("spaced copy of a machine without productivity is left alone", not prod("some-mod-machine-spaced"))
+effects = list(raw["assembling-machine"]["se-space-manufactory"].allowed_effects.values())
+check("other effects kept, productivity added once",
+      sorted(effects) == ["consumption", "pollution", "productivity", "quality", "speed"], str(effects))
+
+run({"sesf-productivity-in-space": False})
+check("productivity setting off: space assembler takes none", not prod("se-space-assembling-machine"))
+check("productivity setting off: grounded copy takes none", not prod("se-space-assembling-machine-grounded"))
+check("productivity setting off: fuel refinery loses it in space", not prod("se-fuel-refinery-spaced"))
 
 run({"sesf-allow-material-fabricator": False, "sesf-allow-telescopes": False, "sesf-work-on-landed-ships": False,
      "sesf-allow-meteor-defence": True})
